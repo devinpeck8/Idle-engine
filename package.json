@@ -1,0 +1,16 @@
+{
+  "name": "idle-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Idle Engine iPhone game",
+  "scripts": {
+    "build": "mkdir -p www && cp index.html www/index.html",
+    "ios:sync": "npm run build && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
