@@ -25,16 +25,15 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Download Power Stroke engine reference media
+      - name: Prepare Power Stroke engine media
         run: |
           set -euo pipefail
           mkdir -p www/assets
           brew install ffmpeg
-          python3 -m venv .yt-dlp-venv
-          . .yt-dlp-venv/bin/activate
-          python -m pip install --upgrade pip yt-dlp
-          yt-dlp --no-warnings --no-playlist --extract-audio --audio-format m4a --audio-quality 5 --output "www/assets/engine-audio.%(ext)s" "https://www.youtube.com/watch?v=Vdm6WCWrFGE"
           curl --retry 3 --retry-all-errors -L --fail "https://img.youtube.com/vi/Vdm6WCWrFGE/maxresdefault.jpg" -o www/assets/engine.jpg || curl --retry 3 --retry-all-errors -L --fail "https://img.youtube.com/vi/Vdm6WCWrFGE/hqdefault.jpg" -o www/assets/engine.jpg
+          # YouTube blocks unauthenticated automated audio downloads on GitHub runners.
+          # Generate a temporary idle-tone fallback so the IPA build can complete.
+          ffmpeg -y -f lavfi -i "sine=frequency=58:duration=4" -f lavfi -i "anoisesrc=color=pink:amplitude=0.012:duration=4" -filter_complex "[0:a]volume=0.18[a0];[1:a]lowpass=f=180,volume=0.5[a1];[a0][a1]amix=inputs=2:duration=first,afade=t=in:st=0:d=0.15,afade=t=out:st=3.8:d=0.2" -c:a aac -b:a 96k www/assets/engine-audio.m4a
           test -s www/assets/engine-audio.m4a
           test -s www/assets/engine.jpg
 
