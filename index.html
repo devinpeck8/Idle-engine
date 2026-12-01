@@ -60,108 +60,52 @@ footer{text-align:center;color:#607b8e;font-size:10px;padding:18px}
 <footer>Idle Engine • Build, tune, earn, repeat</footer>
 <script>
 const $=id=>document.getElementById(id);
-const defaults={version:2,cash:0,engineType:'gas',parts:{intake:0,exhaust:0,turbo:0,ecu:0,block:0,injectors:0,hpop:0,studs:0,dieselTune:0},mix:14.7,spark:20,cam:0,total:0,best:120,revCount:0,last:Date.now()};
-let game;try{game={...defaults,...JSON.parse(localStorage.getItem('idleEngineSave')||'{}')};game.parts={...defaults.parts,...(game.parts||{})};if(game.version!==2){game.cash=0;game.total=0;game.version=2}game.engineType=game.engineType||'gas'}catch(e){game={...defaults}}
-const upgrades=[
-{id:'intake',name:'Cold Air Intake',icon:'🌬️',desc:'+12 HP • better airflow',base:100,hp:12,rate:0},
-{id:'exhaust',name:'Performance Exhaust',icon:'💨',desc:'+18 HP • free-flowing exhaust',base:250,hp:18,rate:0},
-{id:'ecu',name:'ECU Tune',icon:'🧠',desc:'+25 HP • smarter engine control',base:450,hp:25,rate:1},
-{id:'turbo',name:'Turbocharger',icon:'🌀',desc:'+55 HP • serious boost',base:1000,hp:55,rate:2},
-{id:'block',name:'Forged Engine Block',icon:'🔩',desc:'+90 HP • stronger internals',base:2200,hp:90,rate:4}
-];
-let rpm=850,revUntil=0;
-
-// Procedural engine audio: layered firing pulses, exhaust noise and optional turbo whine.
-// iPhone Safari requires audio to be started by a tap, so the sound button is the start control.
-let audio=null,soundOn=false,engineNodes=null,audioTimer=null;
-function startEngineAudio(){
- if(audio){audio.resume();return}
- const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- audio=new AC();
- const master=audio.createGain();master.gain.value=.42;master.connect(audio.destination);
- const engineBus=audio.createGain();engineBus.gain.value=.72;engineBus.connect(master);
- const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;filter.Q.value=.8;filter.connect(engineBus);
- const firingHz=audio.createOscillator();firingHz.type='sawtooth';firingHz.frequency.value=28.3;
- const firingGain=audio.createGain();firingGain.gain.value=.22;firingHz.connect(firingGain);firingGain.connect(filter);firingHz.start();
- const harmonics=[];
- [2,3,4,6,8].forEach((mult,i)=>{const o=audio.createOscillator();o.type=i<2?'sawtooth':'square';o.frequency.value=28.3*mult;const g=audio.createGain();g.gain.value=[.075,.04,.018,.009,.004][i];o.connect(g);g.connect(filter);o.start();harmonics.push(o)});
- const noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=noiseBuffer.getChannelData(0);
- for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);
- const noise=audio.createBufferSource();noise.buffer=noiseBuffer;noise.loop=true;
- const exhaustFilter=audio.createBiquadFilter();exhaustFilter.type='lowpass';exhaustFilter.frequency.value=850;
- const exhaustGain=audio.createGain();exhaustGain.gain.value=.075;noise.connect(exhaustFilter);exhaustFilter.connect(exhaustGain);exhaustGain.connect(master);noise.start();
- const turbo=audio.createOscillator();turbo.type='sine';turbo.frequency.value=900;
- const turboGain=audio.createGain();turboGain.gain.value=0;turbo.connect(turboGain);turboGain.connect(master);turbo.start();
- engineNodes={master,engineBus,filter,firingHz,harmonics,exhaustFilter,exhaustGain,turbo,turboGain};
- updateEngineAudio();
-}
-function updateEngineAudio(){
- if(!audio||!engineNodes)return;
- const now=audio.currentTime,n=Math.max(850,rpm);
- const diesel=game.engineType==='diesel';\n const cylinders=diesel?8:4; // 6.0 Power Stroke V8 has a lower, heavier diesel firing cadence
- const pulse=n/60*cylinders/2;
- engineNodes.firingHz.type=diesel?'square':'sawtooth';engineNodes.firingHz.frequency.setTargetAtTime(pulse,now,.08);
- engineNodes.harmonics.forEach((o,i)=>o.frequency.setTargetAtTime(pulse*(i+2),now,.08));
- const exhaust=game.parts.exhaust, intake=game.parts.intake, turbo=game.parts.turbo;
- engineNodes.filter.frequency.setTargetAtTime((diesel?260:420)+intake*115+exhaust*190+Math.min(900,n*(diesel?.12:.16)),now,.12);
- engineNodes.exhaustFilter.frequency.setTargetAtTime((diesel?430:620)+exhaust*(diesel?520:380),now,.12);
- engineNodes.exhaustGain.gain.setTargetAtTime((diesel?.09:.055)+exhaust*.035,now,.12);
- engineNodes.turbo.frequency.setTargetAtTime(650+Math.min(1700,n*.32),now,.1);
- engineNodes.turboGain.gain.setTargetAtTime(turbo?Math.min(.16,.035+turbo*.022):0,now,.15);
- engineNodes.master.gain.setTargetAtTime(soundOn?.42:0,now,.04);
-}
-function toggleSound(){
- if(!audio)startEngineAudio();
- if(!audio)return;
- soundOn=!soundOn;audio.resume();updateEngineAudio();
- $('soundToggle').textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';
- $('soundToggle').classList.toggle('off',!soundOn);
- $('soundToggle').setAttribute('aria-label',soundOn?'Turn engine sound off':'Turn engine sound on');
- if(soundOn)blipEngine(1.15);
-}
-function blipEngine(amount=1){
- if(!audio||!soundOn)return;
- const target=Math.min(6500,Math.max(850,850+amount*1900));
- rpm=target;revUntil=Date.now()+Math.round(550+amount*360);
- updateEngineAudio();
-}
-function playUpgradeSound(id){
- if(!audio||!soundOn)return;
- const now=audio.currentTime;
- const o=audio.createOscillator(),g=audio.createGain();
- o.type=id==='turbo'?'sawtooth':'triangle';
- o.frequency.setValueAtTime(id==='turbo'?180:95,now);
- o.frequency.exponentialRampToValueAtTime(id==='turbo'?1250:480,now+.22);
- g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.16,now+.035);g.gain.exponentialRampToValueAtTime(.0001,now+.42);
- o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+.45);
- setTimeout(()=>{updateEngineAudio();blipEngine(.65)},180);
-}
-function basePower(){return engineBase()+activeUpgrades().reduce((s,u)=>s+u.hp*game.parts[u.id],0)}
-function tuneScore(){return Math.max(0,100-Math.abs(game.mix-14.2)*8-Math.abs(game.spark-28)*1.15-Math.abs(game.cam-4)*1.1)}
-function hp(){return Math.round(basePower()*(.82+tuneScore()/550))}
-function income(){return 1+activeUpgrades().reduce((s,u)=>s+u.rate*game.parts[u.id],0)}
-function money(n){return '$'+Math.floor(n).toLocaleString('en-US')}
+const D={version:3,cash:0,engineType:'diesel',parts:{intake:0,exhaust:0,turbo:0,ecu:0,block:0,injectors:0,hpop:0,studs:0,dieselTune:0},mix:18,spark:12,cam:4,total:0,best:325,revCount:0,last:Date.now()};
+let game;try{game={...D,...JSON.parse(localStorage.getItem('idleEngineSave')||'{}')};game.parts={...D.parts,...(game.parts||{})};if(game.version!==3){game.cash=0;game.total=0;game.parts={...D.parts};game.version=3}}catch(e){game={...D,parts:{...D.parts}}}
+const gas=[
+{id:'intake',name:'Cold Air Intake',icon:'🌬️',desc:'+12 HP • +$0.50/sec',base:25,hp:12,rate:.5},
+{id:'exhaust',name:'Performance Exhaust',icon:'💨',desc:'+18 HP • +$0.75/sec',base:60,hp:18,rate:.75},
+{id:'ecu',name:'ECU Tune',icon:'🧠',desc:'+25 HP • +$1.25/sec',base:120,hp:25,rate:1.25},
+{id:'turbo',name:'Turbocharger',icon:'🌀',desc:'+55 HP • +$2.50/sec',base:260,hp:55,rate:2.5},
+{id:'block',name:'Forged Block',icon:'🔩',desc:'+90 HP • +$4/sec',base:550,hp:90,rate:4}];
+const diesel=[
+{id:'dieselTune',name:'Diesel Performance Tune',icon:'💻',desc:'+35 HP • +$1/sec',base:25,hp:35,rate:1},
+{id:'injectors',name:'High-Flow Injectors',icon:'💉',desc:'+45 HP • +$1.50/sec',base:65,hp:45,rate:1.5},
+{id:'hpop',name:'Upgraded HPOP',icon:'⚙️',desc:'+40 HP • +$2/sec',base:120,hp:40,rate:2},
+{id:'exhaust',name:'4-inch Turbo-Back Exhaust',icon:'💨',desc:'+30 HP • +$2.50/sec',base:200,hp:30,rate:2.5},
+{id:'turbo',name:'Upgraded VGT Turbo',icon:'🌀',desc:'+85 HP • +$4/sec',base:400,hp:85,rate:4},
+{id:'studs',name:'Head Studs & Gaskets',icon:'🔩',desc:'+55 HP • +$3/sec',base:550,hp:55,rate:3}];
+const list=()=>game.engineType==='diesel'?diesel:gas, base=()=>game.engineType==='diesel'?325:120;
+const power=()=>Math.round((base()+list().reduce((v,u)=>v+u.hp*(game.parts[u.id]||0),0))*(.82+score()/550));
+const score=()=>Math.max(0,100-Math.abs(game.mix-(game.engineType==='diesel'?18:14.2))*8-Math.abs(game.spark-(game.engineType==='diesel'?12:28))*1.15-Math.abs(game.cam-4)*1.1);
+const rate=()=>1+list().reduce((v,u)=>v+u.rate*(game.parts[u.id]||0),0);
+const cash=n=>'$'+Math.floor(n).toLocaleString('en-US');
 function save(){game.last=Date.now();localStorage.setItem('idleEngineSave',JSON.stringify(game))}
-function render(){
-$('cash').textContent=money(game.cash);$('income').textContent='+'+income().toFixed(2)+' / sec';$('power').textContent=hp()+' HP';$('torque').textContent=Math.round(hp()*1.5)+' lb-ft torque';$('level').textContent='LEVEL '+(1+Math.floor((hp()-120)/100));$('rpm').textContent=rpm.toLocaleString();$('temp').textContent=(88+Math.round((100-tuneScore())*.18)+(rpm>2500?5:0))+'°C';$('eff').textContent=Math.round(tuneScore())+'%';$('healthbar').style.width=tuneScore()+'%';$('engineName').textContent=game.engineType==='diesel'?'6.0L POWER STROKE V8 DIESEL':(hp()>300?'TURBO INLINE-4 • 2.0L':'INLINE-4 • 2.0L');
-$('mix').value=game.mix;$('spark').value=game.spark;$('cam').value=game.cam;$('mixValue').textContent=Number(game.mix).toFixed(1)+' : 1';$('sparkValue').textContent=game.spark+'°';$('camValue').textContent=game.cam+'°';
-$('tuneResult').textContent=tuneScore()>85?'✓ Excellent tune! Your engine is in its sweet spot.':tuneScore()>65?'Good tune. Fine-adjust the sliders to improve power and efficiency.':'⚠ This tune is inefficient. Move the settings closer to the green zone.';
-$('dynoHP').textContent=hp();$('dynoBar').style.width=Math.min(100,hp()/2)+'%';$('dynoText').textContent=hp()>=200?'Target reached! Keep upgrading to chase 300 HP.':'Reach 200 HP to unlock the next engine class.';
-$('statsList').innerHTML='<div class="upgrade"><div class="desc"><strong>Total cash earned</strong><small>All-time garage income</small></div><b>'+money(game.total)+'</b></div><div class="upgrade"><div class="desc"><strong>Engine power</strong><small>Current dyno estimate</small></div><b>'+hp()+' HP</b></div><div class="upgrade"><div class="desc"><strong>Best dyno result</strong><small>Personal record</small></div><b>'+game.best+' HP</b></div><div class="upgrade"><div class="desc"><strong>Engine revs</strong><small>Times you hit the rev button</small></div><b>'+game.revCount+'</b></div><div class="upgrade"><div class="desc"><strong>Parts installed</strong><small>Workshop total</small></div><b>'+Object.values(game.parts).reduce((a,b)=>a+b,0)+'</b></div>';
-renderUpgrades();
-}
-function renderUpgrades(){$('upgradeList').innerHTML=activeUpgrades().map(u=>{let count=game.parts[u.id],cost=Math.floor(u.base*Math.pow(1.65,count));return '<div class="upgrade"><div class="emoji">'+u.icon+'</div><div class="desc"><strong>'+u.name+' <span style="color:var(--cyan)">×'+count+'</span></strong><small>'+u.desc+'</small></div><button class="buy" data-buy="'+u.id+'" '+(game.cash<cost?'disabled':'')+'>'+money(cost)+'</button></div>'}).join('')}
-function collect(n){let amount=n||income()*5;game.cash+=amount;game.total+=amount;save();render()}
+let rpm=850,revUntil=0,ctx=null,on=false,nodes=null;
+function startAudio(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(ctx){ctx.resume();return}ctx=new AC();const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=450;filter.connect(master);
+const osc=ctx.createOscillator();osc.type='sawtooth';const og=ctx.createGain();og.gain.value=.2;osc.connect(og);og.connect(filter);osc.start();
+const harmonics=[];[2,3,4,5,7,9].forEach((m,i)=>{let o=ctx.createOscillator(),g=ctx.createGain();o.type=game.engineType==='diesel'?'square':'sawtooth';o.frequency.value=30*m;g.gain.value=[.07,.045,.025,.014,.008,.004][i];o.connect(g);g.connect(filter);o.start();harmonics.push(o)});
+const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const noise=ctx.createBufferSource();noise.buffer=buf;noise.loop=true;const nf=ctx.createBiquadFilter();nf.type='lowpass';nf.frequency.value=game.engineType==='diesel'?500:850;const ng=ctx.createGain();ng.gain.value=game.engineType==='diesel'?.1:.05;noise.connect(nf);nf.connect(ng);ng.connect(master);noise.start();
+const turbo=ctx.createOscillator(),tg=ctx.createGain();turbo.type='sine';tg.gain.value=0;turbo.connect(tg);tg.connect(master);turbo.start();
+const cl=ctx.createOscillator(),cg=ctx.createGain();cl.type='square';cl.frequency.value=70;cg.gain.value=game.engineType==='diesel'?.025:0;cl.connect(cg);cg.connect(master);cl.start();
+nodes={master,filter,osc,harmonics,nf,ng,turbo,tg,cl,cg};audioUpdate()}
+function audioUpdate(){if(!ctx||!nodes)return;const t=ctx.currentTime,d=game.engineType==='diesel',r=Math.max(650,rpm),f=r/60*(d?4:2),ex=game.parts.exhaust||0,tc=game.parts.turbo||0;nodes.osc.frequency.setTargetAtTime(f,t,.08);nodes.harmonics.forEach((o,i)=>{o.type=d?'square':'sawtooth';o.frequency.setTargetAtTime(f*(i+2),t,.08)});nodes.filter.frequency.setTargetAtTime((d?300:480)+ex*(d?170:230)+Math.min(850,r*.14),t,.12);nodes.nf.frequency.setTargetAtTime((d?420:760)+ex*260,t,.12);nodes.ng.gain.setTargetAtTime((d?.095:.05)+ex*.018,t,.12);nodes.turbo.frequency.setTargetAtTime(500+Math.min(1900,r*.35),t,.1);nodes.tg.gain.setTargetAtTime(tc?Math.min(.14,.025+tc*.02):0,t,.15);nodes.cl.frequency.setTargetAtTime(d?Math.max(48,r/60*4):0,t,.1);nodes.cg.gain.setTargetAtTime(d?.025:0,t,.1);nodes.master.gain.setTargetAtTime(on?.48:0,t,.04)}
+function rev(x=1){rpm=Math.min(5200,850+x*1700);revUntil=Date.now()+1100;audioUpdate()}
+function toggle(){if(!ctx)startAudio();if(!ctx)return;on=!on;ctx.resume();audioUpdate();$('soundToggle').textContent=on?'🔊 SOUND ON':'🔇 SOUND OFF';$('soundToggle').classList.toggle('off',!on);if(on)rev(1)}
+function upgradeSfx(id){if(!ctx||!on)return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type=id==='turbo'?'sawtooth':(game.engineType==='diesel'?'square':'triangle');o.frequency.setValueAtTime(game.engineType==='diesel'?65:100,t);o.frequency.exponentialRampToValueAtTime(id==='turbo'?1100:420,t+.28);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.52);setTimeout(()=>rev(.8),180)}
+function drawUpgrades(){$('upgradeList').innerHTML=list().map(u=>{let n=game.parts[u.id]||0,c=Math.floor(u.base*Math.pow(1.55,n));return '<div class="upgrade"><div class="emoji">'+u.icon+'</div><div class="desc"><strong>'+u.name+' <span style="color:var(--cyan)">×'+n+'</span></strong><small>'+u.desc+'</small></div><button class="buy" data-buy="'+u.id+'" '+(game.cash<c?'disabled':'')+'>'+cash(c)+'</button></div>'}).join('')}
+function render(){$('engineSelect').value=game.engineType;$('engineDescription').textContent=game.engineType==='diesel'?'6.0L Power Stroke V8 diesel: low-RPM rumble, diesel clatter and turbo whistle. Diesel upgrades raise power AND cash per second.':'2.0L gas inline-four: smoother engine note. Upgrade intake, exhaust, ECU and turbo.';$('cash').textContent=cash(game.cash);$('income').textContent='+'+rate().toFixed(2)+' / sec';$('power').textContent=power()+' HP';$('torque').textContent=Math.round(power()*(game.engineType==='diesel'?2.2:1.5))+' lb-ft torque';$('level').textContent='LEVEL '+(1+Math.floor((power()-base())/100));$('rpm').textContent=Math.round(rpm).toLocaleString();$('temp').textContent=(game.engineType==='diesel'?88:86)+Math.round((100-score())*.18)+(rpm>2500?5:0)+'°C';$('eff').textContent=Math.round(score())+'%';$('healthbar').style.width=score()+'%';$('engineName').textContent=game.engineType==='diesel'?'6.0L POWER STROKE V8 DIESEL':'INLINE-4 • 2.0L GAS';$('mix').value=game.mix;$('spark').value=game.spark;$('cam').value=game.cam;$('mixValue').textContent=Number(game.mix).toFixed(1)+' : 1';$('sparkValue').textContent=game.spark+'°';$('camValue').textContent=game.cam+'°';$('tuneResult').textContent=score()>85?'✓ Excellent tune!':score()>65?'Good tune. Fine-adjust the sliders.':'⚠ Tune is inefficient. Move settings closer to the sweet spot.';$('dynoHP').textContent=power();$('dynoBar').style.width=Math.min(100,power()/5)+'%';$('dynoText').textContent='Reach '+(base()+200)+' HP for the next build target.';$('statsList').innerHTML='<div class="upgrade"><div class="desc"><strong>Cash earned</strong><small>All-time income</small></div><b>'+cash(game.total)+'</b></div><div class="upgrade"><div class="desc"><strong>Cash per second</strong><small>Passive income</small></div><b>$'+rate().toFixed(2)+'/s</b></div><div class="upgrade"><div class="desc"><strong>Engine power</strong><small>Dyno estimate</small></div><b>'+power()+' HP</b></div><div class="upgrade"><div class="desc"><strong>Best dyno</strong><small>Personal record</small></div><b>'+game.best+' HP</b></div>';drawUpgrades()}
+function collect(){let n=rate()*5;game.cash+=n;game.total+=n;save();render()}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view))}));
-$('engineSelect').addEventListener('change',e=>{game.engineType=e.target.value;rpm=850;revUntil=0;save();render();updateEngineAudio()});
+$('engineSelect').addEventListener('change',e=>{game.engineType=e.target.value;game.mix=game.engineType==='diesel'?18:14.2;game.spark=game.engineType==='diesel'?12:28;game.cam=4;rpm=850;save();render();audioUpdate()});
 ['mix','spark','cam'].forEach(id=>$(id).addEventListener('input',e=>{game[id]=Number(e.target.value);render();save()}));
-$('upgradeList').addEventListener('click',e=>{let id=e.target.dataset.buy;if(!id)return;let u=activeUpgrades().find(x=>x.id===id),cost=Math.floor(u.base*Math.pow(1.65,game.parts[id]));if(game.cash>=cost){game.cash-=cost;game.parts[id]++;playUpgradeSound(id);save();render();updateEngineAudio()}});
-$('collect').addEventListener('click',()=>collect());
-$('soundToggle').addEventListener('click',toggleSound);\n$('rev').addEventListener('click',()=>{blipEngine(2.3);game.revCount++;let bonus=Math.max(1,Math.round(hp()*.08));collect(bonus);$('status').textContent='● REVVING';save();render()});
-$('runDyno').addEventListener('click',()=>{let result=hp()+Math.round((Math.random()-.5)*8);game.best=Math.max(game.best,result);let reward=Math.max(20,result);game.cash+=reward;game.total+=reward;$('dynoText').textContent='Test complete: '+result+' HP. You earned '+money(reward)+'!';save();render()});
-$('reset').addEventListener('click',()=>{if(confirm('Reset all Idle Engine progress? This cannot be undone.')){game={...defaults,parts:{...defaults.parts}};save();render()}});
-let elapsed=Math.max(0,Math.min(8*60*60,(Date.now()-(game.last||Date.now()))/1000));if(elapsed>0){let earned=income()*elapsed;game.cash+=earned;game.total+=earned}
-setInterval(()=>{let now=Date.now();if(now>revUntil)rpm=850;let earned=income();game.cash+=earned;game.total+=earned;updateEngineAudio();save();render()},1000);
+$('upgradeList').addEventListener('click',e=>{let id=e.target.dataset.buy;if(!id)return;let u=list().find(x=>x.id===id);if(!u)return;let c=Math.floor(u.base*Math.pow(1.55,game.parts[id]||0));if(game.cash>=c){game.cash-=c;game.parts[id]=(game.parts[id]||0)+1;upgradeSfx(id);save();render();audioUpdate()}});
+$('collect').addEventListener('click',collect);$('soundToggle').addEventListener('click',toggle);$('rev').addEventListener('click',()=>{rev(2.5);game.revCount++;collect();$('status').textContent='● REVVING';save()});
+$('runDyno').addEventListener('click',()=>{let n=power()+Math.round((Math.random()-.5)*8),reward=Math.max(20,n);game.best=Math.max(game.best,n);game.cash+=reward;game.total+=reward;$('dynoText').textContent='Test complete: '+n+' HP. You earned '+cash(reward)+'!';save();render()});
+$('reset').addEventListener('click',()=>{if(confirm('Reset all Idle Engine progress? This cannot be undone.')){game={...D,parts:{...D.parts}};save();render()}});
+let elapsed=Math.max(0,Math.min(28800,(Date.now()-(game.last||Date.now()))/1000));if(elapsed){let n=rate()*elapsed;game.cash+=n;game.total+=n}
+setInterval(()=>{if(Date.now()>revUntil){rpm=850;$('status').textContent='● RUNNING'}else $('status').textContent='● REVVING';let n=rate();game.cash+=n;game.total+=n;audioUpdate();save();render()},1000);
 render();save();
 </script>
 </body></html>
