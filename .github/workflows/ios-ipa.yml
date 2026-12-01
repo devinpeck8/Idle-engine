@@ -27,10 +27,16 @@ jobs:
 
       - name: Download Power Stroke engine reference media
         run: |
+          set -euo pipefail
           mkdir -p www/assets
-          python3 -m pip install --user --upgrade yt-dlp
-          ~/.local/bin/yt-dlp --no-warnings --no-playlist -f bestaudio -x --audio-format m4a --audio-quality 5 -o "www/assets/engine-audio.%(ext)s" "https://www.youtube.com/watch?v=Vdm6WCWrFGE"
-          curl -L --fail "https://img.youtube.com/vi/Vdm6WCWrFGE/maxresdefault.jpg" -o www/assets/engine.jpg || curl -L --fail "https://img.youtube.com/vi/Vdm6WCWrFGE/hqdefault.jpg" -o www/assets/engine.jpg
+          brew install ffmpeg
+          python3 -m venv .yt-dlp-venv
+          . .yt-dlp-venv/bin/activate
+          python -m pip install --upgrade pip yt-dlp
+          yt-dlp --no-warnings --no-playlist --extract-audio --audio-format m4a --audio-quality 5 --output "www/assets/engine-audio.%(ext)s" "https://www.youtube.com/watch?v=Vdm6WCWrFGE"
+          curl --retry 3 --retry-all-errors -L --fail "https://img.youtube.com/vi/Vdm6WCWrFGE/maxresdefault.jpg" -o www/assets/engine.jpg || curl --retry 3 --retry-all-errors -L --fail "https://img.youtube.com/vi/Vdm6WCWrFGE/hqdefault.jpg" -o www/assets/engine.jpg
+          test -s www/assets/engine-audio.m4a
+          test -s www/assets/engine.jpg
 
       - name: Install dependencies
         run: npm install
