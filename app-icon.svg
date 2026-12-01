@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><linearGradient id="bg" x2="0.8" y2="1"><stop stop-color="#102b48"/><stop offset=".55" stop-color="#06111d"/><stop offset="1" stop-color="#02060c"/></linearGradient><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#9fb5c8"/><stop offset="1" stop-color="#34485c"/></linearGradient><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#40dcff"/><stop offset="1" stop-color="#0756df"/></linearGradient></defs>
+<rect width="1024" height="1024" rx="190" fill="url(#bg)"/><rect x="24" y="24" width="976" height="976" rx="172" fill="none" stroke="#168bff" stroke-width="18"/>
+<path d="M80 510L210 310H814L944 510V890H80Z" fill="#0a1b29" stroke="#36566e" stroke-width="18"/>
+<g fill="none" stroke="#9cb9ca" stroke-width="26" stroke-linecap="round"><path d="M170 470V365h125v105M729 470V365h125v105M300 485h420M260 560h500"/></g>
+<rect x="280" y="355" width="464" height="220" rx="42" fill="#172c3c" stroke="#b7d3e4" stroke-width="20"/><path d="M340 395h344v55H340zM340 480h344v55H340z" fill="url(#steel)"/>
+<circle cx="512" cy="675" r="142" fill="#08131d" stroke="#168bff" stroke-width="22"/><circle cx="512" cy="675" r="94" fill="none" stroke="#d9e9f2" stroke-width="18"/><path d="M512 675l95-66" stroke="#ff3e4d" stroke-width="24" stroke-linecap="round"/><circle cx="512" cy="675" r="22" fill="#eaf8ff"/>
+<text x="512" y="160" text-anchor="middle" font-family="Arial,sans-serif" font-size="88" font-weight="900" fill="#fff" stroke="#0756df" stroke-width="4" paint-order="stroke">6.0L</text>
+<text x="512" y="258" text-anchor="middle" font-family="Arial,sans-serif" font-size="66" font-weight="900" fill="url(#steel)">POWER STROKE</text>
+<text x="512" y="885" text-anchor="middle" font-family="Arial,sans-serif" font-size="112" font-weight="900" fill="url(#blue)" stroke="#07101b" stroke-width="10" paint-order="stroke">DIESEL</text>
+</svg>
