@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Idle Engine">
+<title>Idle Engine — Garage</title>
+<style>
+:root{color-scheme:dark;--bg:#07111d;--panel:#101e2d;--panel2:#142638;--line:#294256;--cyan:#35d7e9;--green:#42e0ad;--muted:#8da4b7;--gold:#ffc45e;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173b50 0,transparent 52%),var(--bg);color:#edf7ff;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+header{padding:20px 18px 12px;display:flex;justify-content:space-between;align-items:center}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:2px;font-weight:800}.brand{font-size:25px;font-weight:900;letter-spacing:-1px}.level{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px;font-weight:800}
+main{max-width:680px;margin:auto;padding:0 14px}.moneybar{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat,.panel{background:linear-gradient(145deg,#142638,#0c1927);border:1px solid var(--line);border-radius:17px;padding:14px}.stat small,.metric small{color:var(--muted);font-size:10px;letter-spacing:1px;font-weight:800}.big{font-size:23px;font-weight:900;margin-top:4px}.green{color:var(--green)}.cyan{color:var(--cyan)}
+.section-title{display:flex;justify-content:space-between;align-items:end;margin:20px 3px 10px}.section-title h2{font-size:17px;margin:0}.section-title span{font-size:11px;color:var(--muted)}
+.engine-card{position:relative;overflow:hidden;text-align:center;padding:14px 10px 16px;background:linear-gradient(145deg,#102638,#091521);border:1px solid #2c4c60;border-radius:20px}
+.engine-card:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#2a526322 1px,transparent 1px),linear-gradient(90deg,#2a526322 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+.engine-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 5px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1px}
+.engine{position:relative;width:min(74vw,300px);height:min(74vw,300px);margin:8px auto 0;display:block;filter:drop-shadow(0 0 16px #1aa9c544)}
+.engine svg{width:100%;height:100%}.engine-stats{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:4px}.metric{background:#081521cc;border:1px solid #263f52;border-radius:11px;padding:9px 5px}.metric strong{display:block;font-size:17px;margin-top:4px}
+.progress{height:8px;border-radius:20px;background:#253b4b;overflow:hidden;margin-top:8px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:20px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}.primary,.secondary,.buy{border-radius:12px;padding:13px;font-weight:850}.primary{background:linear-gradient(110deg,#21b9d7,#37e0b0);color:#04131b}.secondary{background:#1b3042;color:#d9efff;border:1px solid #34546a}
+.tabs{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#091522ed;border-top:1px solid #294256;display:grid;grid-template-columns:repeat(4,1fr);backdrop-filter:blur(18px)}.tab{background:transparent;color:var(--muted);padding:7px 2px;font-size:11px;font-weight:800}.tab b{display:block;font-size:20px;margin-bottom:3px}.tab.active{color:var(--cyan)}
+.view{display:none}.view.active{display:block}
+.tune-row{padding:13px 0;border-bottom:1px solid #263d50}.tune-head{display:flex;justify-content:space-between;font-weight:800}.tune-head span:last-child{color:var(--cyan)}input[type=range]{width:100%;accent-color:var(--cyan);margin:14px 0 2px;height:28px}
+.result{border-radius:12px;background:#081722;padding:12px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.5}
+.upgrade{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #263d50}.upgrade .emoji{font-size:26px;width:36px;text-align:center}.upgrade .desc{flex:1;min-width:0}.upgrade strong{display:block}.upgrade small{color:var(--muted)}.buy{background:#173c43;color:var(--green);padding:10px 12px;white-space:nowrap}.buy:disabled{opacity:.35}
+.dyno-result{text-align:center;padding:20px 10px}.dyno-result .hp{font-size:48px;font-weight:950;color:var(--green);letter-spacing:-2px}.badge{display:inline-block;border:1px solid #286052;color:var(--green);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:900}
+footer{text-align:center;color:#607b8e;font-size:10px;padding:18px}
+@media(min-width:560px){main{padding:0 22px}.engine-stats{gap:10px}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">GARAGE SIMULATOR</div><div class="brand">IDLE ENGINE</div></div><div class="level" id="level">LEVEL 1</div></header>
+<main>
+<div class="moneybar"><div class="stat"><small>GARAGE CASH</small><div class="big" id="cash">$250</div><small class="green" id="income">+$1.00 / sec</small></div><div class="stat"><small>DYNO POWER</small><div class="big cyan" id="power">120 HP</div><small id="torque">180 lb-ft torque</small></div></div>
+<section class="view active" id="garage">
+<div class="section-title"><h2>Your engine</h2><span id="engineName">INLINE-4 • 2.0L</span></div>
+<div class="engine-card"><div class="engine-top"><span>LIVE TELEMETRY</span><span class="green" id="status">● RUNNING</span></div>
+<div class="engine"><svg viewBox="0 0 300 300" role="img" aria-label="Animated four-cylinder engine illustration">
+<defs><linearGradient id="metal" x2="1" y2="1"><stop stop-color="#d7f2ff"/><stop offset=".5" stop-color="#52758c"/><stop offset="1" stop-color="#182f43"/></linearGradient><radialGradient id="hub"><stop stop-color="#d9f8ff"/><stop offset=".7" stop-color="#456c82"/><stop offset="1" stop-color="#102536"/></radialGradient></defs>
+<circle cx="150" cy="150" r="111" fill="none" stroke="#1e455a" stroke-width="2" stroke-dasharray="4 7"/><circle cx="150" cy="150" r="89" fill="#0b1a27" stroke="#38c9df" stroke-width="3"/>
+<g id="pistons" stroke-linejoin="round">
+<g transform="translate(150 150)"><g id="p0"><rect x="-19" y="-126" width="38" height="67" rx="7" fill="url(#metal)" stroke="#8deaff" stroke-width="2"/><path d="M-15 -113h30M-15 -105h30" stroke="#102333" stroke-width="4"/><path d="M0 -59L0 -17" stroke="#b2eaff" stroke-width="8"/><circle cy="-16" r="7" fill="#35d7e9"/></g></g>
+<g transform="translate(150 150) rotate(90)"><use href="#p0"/></g><g transform="translate(150 150) rotate(180)"><use href="#p0"/></g><g transform="translate(150 150) rotate(270)"><use href="#p0"/></g>
+</g><circle cx="150" cy="150" r="31" fill="url(#hub)" stroke="#8bdced" stroke-width="3"/><circle cx="150" cy="150" r="8" fill="#102b3c"/><path d="M150 150L150 119M150 150L178 150M150 150L150 181M150 150L122 150" stroke="#a6eaff" stroke-width="8" stroke-linecap="round"/>
+<circle cx="150" cy="150" r="4" fill="#35d7e9"/>
+<g fill="#43e3b0"><circle cx="150" cy="19" r="5"/><circle cx="281" cy="150" r="5"/><circle cx="150" cy="281" r="5"/><circle cx="19" cy="150" r="5"/></g></svg></div>
+<div class="engine-stats"><div class="metric"><small>RPM</small><strong id="rpm">850</strong></div><div class="metric"><small>TEMP</small><strong id="temp">92°C</strong></div><div class="metric"><small>EFFICIENCY</small><strong id="eff">82%</strong></div></div>
+<div class="progress"><i id="healthbar"></i></div><div class="actions"><button class="primary" id="rev">⚡ REV ENGINE</button><button class="secondary" id="collect">＋ COLLECT CASH</button></div></div>
+<div class="section-title"><h2>Quick tune</h2><span>Balance power and efficiency</span></div><div class="panel"><div class="tune-head"><span>Air / fuel mix</span><span id="mixValue">14.7 : 1</span></div><input id="mix" type="range" min="10" max="19" step=".1" value="14.7"><div class="tune-head"><span>Spark advance</span><span id="sparkValue">20°</span></div><input id="spark" type="range" min="5" max="45" value="20"><div class="tune-head"><span>Cam timing</span><span id="camValue">0°</span></div><input id="cam" type="range" min="-20" max="20" value="0"><div class="result" id="tuneResult">Tune your engine to find the sweet spot. Keep an eye on efficiency and temperature.</div></div>
+</section>
+<section class="view" id="upgrades"><div class="section-title"><h2>Workshop upgrades</h2><span>Build a stronger engine</span></div><div class="panel" id="upgradeList"></div></section>
+<section class="view" id="dyno"><div class="section-title"><h2>Dyno challenge</h2><span>Test your build</span></div><div class="panel dyno-result"><div class="badge">CURRENT BEST</div><div class="hp" id="dynoHP">120</div><strong>HORSEPOWER</strong><p id="dynoText" style="color:var(--muted)">Reach 200 HP to unlock the next engine class.</p><div class="progress"><i id="dynoBar"></i></div><button class="primary" style="width:100%;margin-top:18px" id="runDyno">▶ RUN DYNO TEST</button></div><div class="panel" style="margin-top:12px"><strong>Next target: 200 HP</strong><p style="color:var(--muted);font-size:13px">Upgrade parts and dial in your tune to hit the target.</p></div></section>
+<section class="view" id="stats"><div class="section-title"><h2>Engine statistics</h2><span>Your garage record</span></div><div class="panel" id="statsList"></div><button class="secondary" id="reset" style="width:100%;margin-top:12px">Reset game progress</button></section>
+</main>
+<nav class="tabs"><button class="tab active" data-view="garage"><b>⌂</b>GARAGE</button><button class="tab" data-view="upgrades"><b>⚙</b>UPGRADES</button><button class="tab" data-view="dyno"><b>◉</b>DYNO</button><button class="tab" data-view="stats"><b>▤</b>STATS</button></nav>
+<footer>Idle Engine • Build, tune, earn, repeat</footer>
+<script>
+const $=id=>document.getElementById(id);
+const defaults={cash:250,parts:{intake:0,exhaust:0,turbo:0,ecu:0,block:0},mix:14.7,spark:20,cam:0,total:0,best:120,revCount:0,last:Date.now()};
+let game;try{game={...defaults,...JSON.parse(localStorage.getItem('idleEngineSave')||'{}')};game.parts={...defaults.parts,...(game.parts||{})}}catch(e){game={...defaults}}
+const upgrades=[
+{id:'intake',name:'Cold Air Intake',icon:'🌬️',desc:'+12 HP • better airflow',base:100,hp:12,rate:0},
+{id:'exhaust',name:'Performance Exhaust',icon:'💨',desc:'+18 HP • free-flowing exhaust',base:250,hp:18,rate:0},
+{id:'ecu',name:'ECU Tune',icon:'🧠',desc:'+25 HP • smarter engine control',base:450,hp:25,rate:1},
+{id:'turbo',name:'Turbocharger',icon:'🌀',desc:'+55 HP • serious boost',base:1000,hp:55,rate:2},
+{id:'block',name:'Forged Engine Block',icon:'🔩',desc:'+90 HP • stronger internals',base:2200,hp:90,rate:4}
+];
+let rpm=850,revUntil=0;
+function basePower(){return 120+upgrades.reduce((s,u)=>s+u.hp*game.parts[u.id],0)}
+function tuneScore(){return Math.max(0,100-Math.abs(game.mix-14.2)*8-Math.abs(game.spark-28)*1.15-Math.abs(game.cam-4)*1.1)}
+function hp(){return Math.round(basePower()*(.82+tuneScore()/550))}
+function income(){return 1+upgrades.reduce((s,u)=>s+u.rate*game.parts[u.id],0)+hp()*.012}
+function money(n){return '$'+Math.floor(n).toLocaleString('en-US')}
+function save(){game.last=Date.now();localStorage.setItem('idleEngineSave',JSON.stringify(game))}
+function render(){
+$('cash').textContent=money(game.cash);$('income').textContent='+'+income().toFixed(2)+' / sec';$('power').textContent=hp()+' HP';$('torque').textContent=Math.round(hp()*1.5)+' lb-ft torque';$('level').textContent='LEVEL '+(1+Math.floor((hp()-120)/100));$('rpm').textContent=rpm.toLocaleString();$('temp').textContent=(88+Math.round((100-tuneScore())*.18)+(rpm>2500?5:0))+'°C';$('eff').textContent=Math.round(tuneScore())+'%';$('healthbar').style.width=tuneScore()+'%';$('engineName').textContent=hp()>300?'TURBO INLINE-4 • 2.0L':'INLINE-4 • 2.0L';
+$('mix').value=game.mix;$('spark').value=game.spark;$('cam').value=game.cam;$('mixValue').textContent=Number(game.mix).toFixed(1)+' : 1';$('sparkValue').textContent=game.spark+'°';$('camValue').textContent=game.cam+'°';
+$('tuneResult').textContent=tuneScore()>85?'✓ Excellent tune! Your engine is in its sweet spot.':tuneScore()>65?'Good tune. Fine-adjust the sliders to improve power and efficiency.':'⚠ This tune is inefficient. Move the settings closer to the green zone.';
+$('dynoHP').textContent=hp();$('dynoBar').style.width=Math.min(100,hp()/2)+'%';$('dynoText').textContent=hp()>=200?'Target reached! Keep upgrading to chase 300 HP.':'Reach 200 HP to unlock the next engine class.';
+$('statsList').innerHTML='<div class="upgrade"><div class="desc"><strong>Total cash earned</strong><small>All-time garage income</small></div><b>'+money(game.total)+'</b></div><div class="upgrade"><div class="desc"><strong>Engine power</strong><small>Current dyno estimate</small></div><b>'+hp()+' HP</b></div><div class="upgrade"><div class="desc"><strong>Best dyno result</strong><small>Personal record</small></div><b>'+game.best+' HP</b></div><div class="upgrade"><div class="desc"><strong>Engine revs</strong><small>Times you hit the rev button</small></div><b>'+game.revCount+'</b></div><div class="upgrade"><div class="desc"><strong>Parts installed</strong><small>Workshop total</small></div><b>'+Object.values(game.parts).reduce((a,b)=>a+b,0)+'</b></div>';
+renderUpgrades();
+}
+function renderUpgrades(){$('upgradeList').innerHTML=upgrades.map(u=>{let count=game.parts[u.id],cost=Math.floor(u.base*Math.pow(1.65,count));return '<div class="upgrade"><div class="emoji">'+u.icon+'</div><div class="desc"><strong>'+u.name+' <span style="color:var(--cyan)">×'+count+'</span></strong><small>'+u.desc+'</small></div><button class="buy" data-buy="'+u.id+'" '+(game.cash<cost?'disabled':'')+'>'+money(cost)+'</button></div>'}).join('')}
+function collect(n){let amount=n||income()*5;game.cash+=amount;game.total+=amount;save();render()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view))}));
+['mix','spark','cam'].forEach(id=>$(id).addEventListener('input',e=>{game[id]=Number(e.target.value);render();save()}));
+$('upgradeList').addEventListener('click',e=>{let id=e.target.dataset.buy;if(!id)return;let u=upgrades.find(x=>x.id===id),cost=Math.floor(u.base*Math.pow(1.65,game.parts[id]));if(game.cash>=cost){game.cash-=cost;game.parts[id]++;save();render()}});
+$('collect').addEventListener('click',()=>collect());
+$('rev').addEventListener('click',()=>{rpm=5200;revUntil=Date.now()+1300;game.revCount++;let bonus=Math.max(1,Math.round(hp()*.08));collect(bonus);$('status').textContent='● REVVING';save();render()});
+$('runDyno').addEventListener('click',()=>{let result=hp()+Math.round((Math.random()-.5)*8);game.best=Math.max(game.best,result);let reward=Math.max(20,result);game.cash+=reward;game.total+=reward;$('dynoText').textContent='Test complete: '+result+' HP. You earned '+money(reward)+'!';save();render()});
+$('reset').addEventListener('click',()=>{if(confirm('Reset all Idle Engine progress? This cannot be undone.')){game={...defaults,parts:{...defaults.parts}};save();render()}});
+let elapsed=Math.max(0,Math.min(8*60*60,(Date.now()-(game.last||Date.now()))/1000));if(elapsed>0){let earned=income()*elapsed;game.cash+=earned;game.total+=earned}
+setInterval(()=>{let now=Date.now();if(now>revUntil)rpm=850;else rpm=5200;let earned=income();game.cash+=earned;game.total+=earned;save();render()},1000);
+render();save();
+</script>
+</body></html>
