@@ -1,0 +1,82 @@
+name: Build iPhone IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/ios-ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: false
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare web app
+        run: npm run build
+
+      - name: Generate native iOS project
+        run: npx cap add ios
+
+      - name: Sync game into iOS project
+        run: npx cap sync ios
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          /usr/bin/zip -r Idle-Engine-unsigned.ipa Payload
+          rm -rf Payload
+
+      - name: Upload IPA as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Idle-Engine-unsigned-IPA
+          path: Idle-Engine-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish IPA to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-build-${{ github.run_number }}
+          name: Idle Engine iOS Build ${{ github.run_number }}
+          body: |
+            Automated iOS build of Idle Engine.
+
+            This IPA is **unsigned**. It is a native Capacitor iOS wrapper around the game and must be signed with an Apple development or distribution certificate before it can be installed on an iPhone.
+          files: Idle-Engine-unsigned.ipa
+          generate_release_notes: true
