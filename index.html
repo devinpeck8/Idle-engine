@@ -16,7 +16,7 @@ main{max-width:680px;margin:auto;padding:0 14px}.moneybar{display:grid;grid-temp
 .section-title{display:flex;justify-content:space-between;align-items:end;margin:20px 3px 10px}.section-title h2{font-size:17px;margin:0}.section-title span{font-size:11px;color:var(--muted)}
 .engine-card{position:relative;overflow:hidden;text-align:center;padding:14px 10px 16px;background:linear-gradient(145deg,#102638,#091521);border:1px solid #2c4c60;border-radius:20px}
 .engine-card:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#2a526322 1px,transparent 1px),linear-gradient(90deg,#2a526322 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
-.engine-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 5px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1px}
+.engine-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 5px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1px}.sound-btn{background:#173c43;color:var(--green);border:1px solid #286052;border-radius:99px;padding:7px 11px;font-size:10px;font-weight:900;letter-spacing:.7px}.sound-btn.off{color:var(--muted);border-color:var(--line);background:#142638}
 .engine{position:relative;width:min(74vw,300px);height:min(74vw,300px);margin:8px auto 0;display:block;filter:drop-shadow(0 0 16px #1aa9c544)}
 .engine svg{width:100%;height:100%}.engine-stats{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:4px}.metric{background:#081521cc;border:1px solid #263f52;border-radius:11px;padding:9px 5px}.metric strong{display:block;font-size:17px;margin-top:4px}
 .progress{height:8px;border-radius:20px;background:#253b4b;overflow:hidden;margin-top:8px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:20px}
@@ -37,7 +37,7 @@ footer{text-align:center;color:#607b8e;font-size:10px;padding:18px}
 <div class="moneybar"><div class="stat"><small>GARAGE CASH</small><div class="big" id="cash">$250</div><small class="green" id="income">+$1.00 / sec</small></div><div class="stat"><small>DYNO POWER</small><div class="big cyan" id="power">120 HP</div><small id="torque">180 lb-ft torque</small></div></div>
 <section class="view active" id="garage">
 <div class="section-title"><h2>Your engine</h2><span id="engineName">INLINE-4 • 2.0L</span></div>
-<div class="engine-card"><div class="engine-top"><span>LIVE TELEMETRY</span><span class="green" id="status">● RUNNING</span></div>
+<div class="engine-card"><div class="engine-top"><span>LIVE TELEMETRY</span><span class="green" id="status">● RUNNING</span><button class="sound-btn" id="soundToggle" aria-label="Turn engine sound off">🔊 SOUND ON</button></div>
 <div class="engine"><svg viewBox="0 0 300 300" role="img" aria-label="Animated four-cylinder engine illustration">
 <defs><linearGradient id="metal" x2="1" y2="1"><stop stop-color="#d7f2ff"/><stop offset=".5" stop-color="#52758c"/><stop offset="1" stop-color="#182f43"/></linearGradient><radialGradient id="hub"><stop stop-color="#d9f8ff"/><stop offset=".7" stop-color="#456c82"/><stop offset="1" stop-color="#102536"/></radialGradient></defs>
 <circle cx="150" cy="150" r="111" fill="none" stroke="#1e455a" stroke-width="2" stroke-dasharray="4 7"/><circle cx="150" cy="150" r="89" fill="#0b1a27" stroke="#38c9df" stroke-width="3"/>
@@ -69,6 +69,72 @@ const upgrades=[
 {id:'block',name:'Forged Engine Block',icon:'🔩',desc:'+90 HP • stronger internals',base:2200,hp:90,rate:4}
 ];
 let rpm=850,revUntil=0;
+
+// Procedural engine audio: layered firing pulses, exhaust noise and optional turbo whine.
+// iPhone Safari requires audio to be started by a tap, so the sound button is the start control.
+let audio=null,soundOn=false,engineNodes=null,audioTimer=null;
+function startEngineAudio(){
+ if(audio){audio.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audio=new AC();
+ const master=audio.createGain();master.gain.value=.42;master.connect(audio.destination);
+ const engineBus=audio.createGain();engineBus.gain.value=.72;engineBus.connect(master);
+ const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;filter.Q.value=.8;filter.connect(engineBus);
+ const firingHz=audio.createOscillator();firingHz.type='sawtooth';firingHz.frequency.value=28.3;
+ const firingGain=audio.createGain();firingGain.gain.value=.22;firingHz.connect(firingGain);firingGain.connect(filter);firingHz.start();
+ const harmonics=[];
+ [2,3,4,6,8].forEach((mult,i)=>{const o=audio.createOscillator();o.type=i<2?'sawtooth':'square';o.frequency.value=28.3*mult;const g=audio.createGain();g.gain.value=[.075,.04,.018,.009,.004][i];o.connect(g);g.connect(filter);o.start();harmonics.push(o)});
+ const noiseBuffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),data=noiseBuffer.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);
+ const noise=audio.createBufferSource();noise.buffer=noiseBuffer;noise.loop=true;
+ const exhaustFilter=audio.createBiquadFilter();exhaustFilter.type='lowpass';exhaustFilter.frequency.value=850;
+ const exhaustGain=audio.createGain();exhaustGain.gain.value=.075;noise.connect(exhaustFilter);exhaustFilter.connect(exhaustGain);exhaustGain.connect(master);noise.start();
+ const turbo=audio.createOscillator();turbo.type='sine';turbo.frequency.value=900;
+ const turboGain=audio.createGain();turboGain.gain.value=0;turbo.connect(turboGain);turboGain.connect(master);turbo.start();
+ engineNodes={master,engineBus,filter,firingHz,harmonics,exhaustFilter,exhaustGain,turbo,turboGain};
+ updateEngineAudio();
+}
+function updateEngineAudio(){
+ if(!audio||!engineNodes)return;
+ const now=audio.currentTime,n=Math.max(850,rpm);
+ const cylinders=4+Math.min(4,game.parts.block); // richer firing character as the build grows
+ const pulse=n/60*cylinders/2;
+ engineNodes.firingHz.frequency.setTargetAtTime(pulse,now,.08);
+ engineNodes.harmonics.forEach((o,i)=>o.frequency.setTargetAtTime(pulse*(i+2),now,.08));
+ const exhaust=game.parts.exhaust, intake=game.parts.intake, turbo=game.parts.turbo;
+ engineNodes.filter.frequency.setTargetAtTime(420+intake*115+exhaust*190+Math.min(900,n*.16),now,.12);
+ engineNodes.exhaustFilter.frequency.setTargetAtTime(620+exhaust*380,now,.12);
+ engineNodes.exhaustGain.gain.setTargetAtTime(.055+exhaust*.035,now,.12);
+ engineNodes.turbo.frequency.setTargetAtTime(650+Math.min(1700,n*.32),now,.1);
+ engineNodes.turboGain.gain.setTargetAtTime(turbo?Math.min(.12,.025+turbo*.018):0,now,.15);
+ engineNodes.master.gain.setTargetAtTime(soundOn?.42:0,now,.04);
+}
+function toggleSound(){
+ if(!audio)startEngineAudio();
+ if(!audio)return;
+ soundOn=!soundOn;audio.resume();updateEngineAudio();
+ $('soundToggle').textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';
+ $('soundToggle').classList.toggle('off',!soundOn);
+ $('soundToggle').setAttribute('aria-label',soundOn?'Turn engine sound off':'Turn engine sound on');
+ if(soundOn)blipEngine(1.15);
+}
+function blipEngine(amount=1){
+ if(!audio||!soundOn)return;
+ const target=Math.min(6500,Math.max(850,850+amount*1900));
+ rpm=target;revUntil=Date.now()+Math.round(550+amount*360);
+ updateEngineAudio();
+}
+function playUpgradeSound(id){
+ if(!audio||!soundOn)return;
+ const now=audio.currentTime;
+ const o=audio.createOscillator(),g=audio.createGain();
+ o.type=id==='turbo'?'sawtooth':'triangle';
+ o.frequency.setValueAtTime(id==='turbo'?180:95,now);
+ o.frequency.exponentialRampToValueAtTime(id==='turbo'?1250:480,now+.22);
+ g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.16,now+.035);g.gain.exponentialRampToValueAtTime(.0001,now+.42);
+ o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+.45);
+ setTimeout(()=>{updateEngineAudio();blipEngine(.65)},180);
+}
 function basePower(){return 120+upgrades.reduce((s,u)=>s+u.hp*game.parts[u.id],0)}
 function tuneScore(){return Math.max(0,100-Math.abs(game.mix-14.2)*8-Math.abs(game.spark-28)*1.15-Math.abs(game.cam-4)*1.1)}
 function hp(){return Math.round(basePower()*(.82+tuneScore()/550))}
@@ -87,13 +153,13 @@ function renderUpgrades(){$('upgradeList').innerHTML=upgrades.map(u=>{let count=
 function collect(n){let amount=n||income()*5;game.cash+=amount;game.total+=amount;save();render()}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view))}));
 ['mix','spark','cam'].forEach(id=>$(id).addEventListener('input',e=>{game[id]=Number(e.target.value);render();save()}));
-$('upgradeList').addEventListener('click',e=>{let id=e.target.dataset.buy;if(!id)return;let u=upgrades.find(x=>x.id===id),cost=Math.floor(u.base*Math.pow(1.65,game.parts[id]));if(game.cash>=cost){game.cash-=cost;game.parts[id]++;save();render()}});
+$('upgradeList').addEventListener('click',e=>{let id=e.target.dataset.buy;if(!id)return;let u=upgrades.find(x=>x.id===id),cost=Math.floor(u.base*Math.pow(1.65,game.parts[id]));if(game.cash>=cost){game.cash-=cost;game.parts[id]++;playUpgradeSound(id);save();render();updateEngineAudio()}});
 $('collect').addEventListener('click',()=>collect());
-$('rev').addEventListener('click',()=>{rpm=5200;revUntil=Date.now()+1300;game.revCount++;let bonus=Math.max(1,Math.round(hp()*.08));collect(bonus);$('status').textContent='● REVVING';save();render()});
+$('soundToggle').addEventListener('click',toggleSound);\n$('rev').addEventListener('click',()=>{blipEngine(2.3);game.revCount++;let bonus=Math.max(1,Math.round(hp()*.08));collect(bonus);$('status').textContent='● REVVING';save();render()});
 $('runDyno').addEventListener('click',()=>{let result=hp()+Math.round((Math.random()-.5)*8);game.best=Math.max(game.best,result);let reward=Math.max(20,result);game.cash+=reward;game.total+=reward;$('dynoText').textContent='Test complete: '+result+' HP. You earned '+money(reward)+'!';save();render()});
 $('reset').addEventListener('click',()=>{if(confirm('Reset all Idle Engine progress? This cannot be undone.')){game={...defaults,parts:{...defaults.parts}};save();render()}});
 let elapsed=Math.max(0,Math.min(8*60*60,(Date.now()-(game.last||Date.now()))/1000));if(elapsed>0){let earned=income()*elapsed;game.cash+=earned;game.total+=earned}
-setInterval(()=>{let now=Date.now();if(now>revUntil)rpm=850;else rpm=5200;let earned=income();game.cash+=earned;game.total+=earned;save();render()},1000);
+setInterval(()=>{let now=Date.now();if(now>revUntil)rpm=850;let earned=income();game.cash+=earned;game.total+=earned;updateEngineAudio();save();render()},1000);
 render();save();
 </script>
 </body></html>
