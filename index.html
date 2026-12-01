@@ -32,6 +32,7 @@ footer{text-align:center;color:#607b8e;font-size:10px;padding:18px}
 </style>
 </head>
 <body>
+<audio id="engineAudio" src="assets/engine-audio.m4a" preload="auto" loop playsinline></audio>
 <header><div><div class="eyebrow">GARAGE SIMULATOR</div><div class="brand">IDLE ENGINE</div></div><div class="level" id="level">LEVEL 1</div></header>
 <main>
 <div class="moneybar"><div class="stat"><small>GARAGE CASH</small><div class="big" id="cash">$250</div><small class="green" id="income">+$1.00 / sec</small></div><div class="stat"><small>DYNO POWER</small><div class="big cyan" id="power">120 HP</div><small id="torque">180 lb-ft torque</small></div></div>
@@ -82,9 +83,9 @@ const rate=()=>1+list().reduce((v,u)=>v+u.rate*(game.parts[u.id]||0),0);
 const cash=n=>'$'+Math.floor(n).toLocaleString('en-US');
 function save(){game.last=Date.now();localStorage.setItem('idleEngineSave',JSON.stringify(game))}
 let rpm=850,revUntil=0,engineAudio=null,on=false;
-function startAudio(){if(!engineAudio){engineAudio=$('engineAudio');engineAudio.loop=true;engineAudio.volume=.88;}return engineAudio}
-function audioUpdate(){if(engineAudio)engineAudio.playbackRate=Math.max(.9,Math.min(1.35,rpm/850))}
-function toggle(){const a=startAudio();if(!on){a.play().then(()=>{on=true;$('soundToggle').textContent='🔊 SOUND ON';$('soundToggle').classList.remove('off')}).catch(()=>{$('status').textContent='● TAP SOUND AGAIN'});}else{a.pause();on=false;$('soundToggle').textContent='🔇 SOUND OFF';$('soundToggle').classList.add('off')}}
+function startAudio(){if(!engineAudio){engineAudio=$('engineAudio');}engineAudio.loop=true;engineAudio.volume=.88;engineAudio.muted=false;return engineAudio}
+function audioUpdate(){if(engineAudio){engineAudio.playbackRate=Math.max(.85,Math.min(1.5,rpm/850));engineAudio.volume=.88;}}
+function toggle(){const a=startAudio();if(!on){a.currentTime=0;const p=a.play();if(p&&p.then){p.then(()=>{on=true;$('soundToggle').textContent='🔊 SOUND ON';$('soundToggle').classList.remove('off');$('status').textContent='● ENGINE AUDIO ON'}).catch(()=>{$('status').textContent='● AUDIO UNAVAILABLE — TAP SOUND'})}else{on=true;$('soundToggle').textContent='🔊 SOUND ON';}}else{a.pause();on=false;$('soundToggle').textContent='🔇 SOUND OFF';$('soundToggle').classList.add('off');$('status').textContent='● RUNNING'}}
 function rev(x=1){rpm=Math.min(5200,850+x*1700);revUntil=Date.now()+1100;audioUpdate()}
 function upgradeSfx(id){if(engineAudio&&on)rev(.8)}
 function drawUpgrades(){$('upgradeList').innerHTML=list().map(u=>{let n=game.parts[u.id]||0,c=Math.floor(u.base*Math.pow(1.55,n));return '<div class="upgrade"><div class="emoji">'+u.icon+'</div><div class="desc"><strong>'+u.name+' <span style="color:var(--cyan)">×'+n+'</span></strong><small>'+u.desc+'</small></div><button class="buy" data-buy="'+u.id+'" '+(game.cash<c?'disabled':'')+'>'+cash(c)+'</button></div>'}).join('')}
