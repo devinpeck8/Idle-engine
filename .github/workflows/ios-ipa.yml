@@ -1,4 +1,4 @@
-name: Build iPhone IPA and Deploy Idle Engine
+name: Build Idle Engine iPhone IPA
 
 on:
   push:
@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: idle-engine-build
@@ -78,23 +76,3 @@ jobs:
           files: Idle-Engine-unsigned.ipa
           generate_release_notes: true
 
-  deploy-pages:
-    name: Deploy game to GitHub Pages
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-
-      - name: Deploy site
-        id: deployment
-        uses: actions/deploy-pages@v4
