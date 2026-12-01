@@ -1,0 +1,9 @@
+{
+  "appId": "com.devinpeck.idleengine",
+  "appName": "Idle Engine",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile"
+  }
+}
